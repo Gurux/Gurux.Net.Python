@@ -55,3 +55,33 @@ msgstr "Virheellinen isäntänimi."
 #: GXNet.py:475
 msgid "Server"
 msgstr "Palvelin"
+
+msgid "A destination address is required."
+msgstr "Kohdeosoite on pakollinen."
+
+msgid "An attached client cannot reconnect."
+msgstr "Liitetty asiakas ei voi muodostaa yhteyttä uudelleen."
+
+msgid "Attach a TCP client before receiving."
+msgstr "Liitä TCP-asiakas ennen vastaanottoa."
+
+msgid "Client is not connected."
+msgstr "Asiakas ei ole yhteydessä."
+
+msgid "Close the media before changing settings."
+msgstr "Sulje yhteys ennen asetusten muuttamista."
+
+msgid "Failed to receive reply from the server."
+msgstr "Vastausta palvelimelta ei saatu."
+
+msgid "Invalid TCP keepalive settings."
+msgstr "Virheelliset TCP-yhteyden ylläpitoasetukset."
+
+msgid "Invalid connection."
+msgstr "Virheellinen yhteys."
+
+msgid "Invalid network limits."
+msgstr "Virheelliset verkkoyhteyden raja-arvot."
+
+msgid "Invalid network protocol."
+msgstr "Virheellinen verkkoprotokolla."

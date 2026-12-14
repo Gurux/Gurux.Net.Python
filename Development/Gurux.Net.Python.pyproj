@@ -29,13 +29,17 @@
     <Compile Include="gurux_net\enums\NetworkType.py" />
     <Compile Include="gurux_net\enums\__init__.py" />
     <Compile Include="gurux_net\GXNet.py" />
-    <Compile Include="gurux_net\_GXLocalizer.py" />
+    <Compile Include="gurux_net\_localizer.py" />
     <Compile Include="gurux_net\IGXServerListener.py" />
-    <Compile Include="gurux_net\_GXSynchronousMediaBase.py" />
-    <Compile Include="gurux_net\_GXNetConnectionEventArgs.py" />
+    <Compile Include="gurux_net\_synchronous_media_base.py" />
+    <Compile Include="gurux_net\_net_connection_event_args.py" />
     <Compile Include="gurux_net\__init__.py" />
     <Compile Include="example.py" />
-    <Compile Include="gurux_net\_NetReceiveEventArgs.py" />
+    <Compile Include="gurux_net\_net_receive_event_args.py" />
+    <Compile Include="gurux_net\net.py" />
+    <Compile Include="gurux_net\server_listener.py" />
+    <Compile Include="gurux_net\_localization.py" />
+    <Compile Include="gurux_net\enums\network_type.py" />
     <Compile Include="setup.py" />
   </ItemGroup>
   <ItemGroup>

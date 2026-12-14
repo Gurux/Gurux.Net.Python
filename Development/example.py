@@ -1,156 +1,161 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                $Date$
-#                $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+
+"""Example using a synchronous transaction and asynchronous notifications."""
+
 import time
 import locale
-from gurux_common import ReceiveParameters
-from gurux_common import IGXMediaListener
-from gurux_common.enums.TraceLevel import TraceLevel
-from gurux_net import GXNet
+from gurux_common.receive_parameters import ReceiveParameters
+from gurux_common.media_listener import IGXMediaListener
+from gurux_common.enums import TraceLevel
+from gurux_net._localization import gettext as _
+from gurux_net import GXNet, IGXServerListener
 from gurux_net.enums import NetworkType
-from gurux_net import IGXServerListener
 
 
 # ---------------------------------------------------------------------------
 # This example sends data to the server and waits reply.
 # ---------------------------------------------------------------------------
 # pylint: disable=no-self-argument, missing-class-docstring
-class sampleclient(IGXMediaListener, IGXServerListener):
-    def __init__(self):
+class SampleClient(IGXMediaListener, IGXServerListener):
+    """Print transport notifications during a request/reply exchange."""
+
+    def __init__(self) -> None:
+        """Configure the example endpoint and exchange sample messages."""
         # Define End Of Packet char.
-        eop = '\n'
+        eop = "\n"
         # Make connection using TCP/IP to localhost.
         # Use ::1 if you want to use IP v6 address.
         media = GXNet(NetworkType.TCP, "localhost", 0)
         # Start to listen events from the media.
-        media.addListener(self)
+        media.add_listener(self)
         print(str(media))
-        # Update port here to call onPropertyChanged event.
-        media.port = 1000
+        # Update port here to call on_property_changed event.
+        media.port = 4061
         # Show all traces.
         media.trace = TraceLevel.VERBOSE
         # Set EOP for the media.
         media.eop = eop
-        try:
-            # Open the connection.
-            media.open()
-            r = ReceiveParameters()
-            r.eop = eop
-            r.count = 5
-            #Wait reply for 2 seconds.
-            r.waitTime = 2000
-            ############################
-            #Send data synchronously.
-            with media.getSynchronous():
-                media.send("Hello world!")
-                #Send EOP
+        while True:
+            try:
+                # Open the connection.
+                media.open()
+                r = ReceiveParameters()
+                r.eop = eop
+                r.count = 5
+                # Wait reply for 2 seconds.
+                r.wait_time = 2000
+                ############################
+                # Send data synchronously.
+                with media.begin_synchronous():
+                    media.send("Hello world!")
+                    # Send EOP
+                    media.send(eop)
+                    ret = media.receive(r)
+                    if ret:
+                        print(str(r.reply))
+                    else:
+                        raise TimeoutError(
+                            _("Failed to receive reply from the server.")
+                        )
+                ############################
+                # Send async data.
+                media.send("Server !")
                 media.send(eop)
-                ret = media.receive(r)
-                if ret:
-                    print(str(r.reply))
-                else:
-                    raise Exception("Failed to receive reply from the server.")
-            ############################
-            #Send async data.
-            media.send("Server !")
-            media.send(eop)
-            #Wait 1 second to receive reply from the server.
-            time.sleep(1)
-        except (KeyboardInterrupt, SystemExit, Exception) as ex:
-            print(ex)
-        media.close()
-        media.removeListener(self)
+                # Wait 1 second to receive reply from the server.
+                time.sleep(1)
+            except (OSError, ValueError, RuntimeError) as error:
+                print(error)
+            except KeyboardInterrupt:
+                break
+            finally:
+                media.close()
+        media.remove_listener(self)
 
-    def onError(self, sender, ex):
+    def on_error(self, sender, error):
         """
         Represents the method that will handle the error event of a Gurux
         component.
 
         sender :  The source of the event.
-        ex : An Exception object that contains the event data.
+        error : An Exception object that contains the event data.
         """
-        print("Error has occured. " + str(ex))
+        print(error)
 
-    def onReceived(self, sender, e):
+    def on_received(self, sender, event):
         """Media component sends received data through this method.
 
         sender : The source of the event.
-        e : Event arguments.
+        event : Event arguments.
         """
-        print("New data is received. " + str(e))
+        print(event)
 
-    def onMediaStateChange(self, sender, e):
+    def on_media_state_change(self, sender, event):
         """Media component sends notification, when its state changes.
         sender : The source of the event.
-        e : Event arguments.
+        event : Event arguments.
         """
-        print("Media state changed. " + str(e))
+        print(event)
 
-    def onTrace(self, sender, e):
+    def on_trace(self, sender, event):
         """Called when the Media is sending or receiving data.
 
         sender : The source of the event.
-        e : Event arguments.
+        event : Event arguments.
         """
-        print("trace:" + str(e))
+        print(event)
 
-    def onPropertyChanged(self, sender, e):
+    def on_property_changed(self, sender, event):
         """
         Event is raised when a property is changed on a component.
 
         sender : The source of the event.
-        e : Event arguments.
+        event : Event arguments.
         """
-        print("Property {!r} has hanged.".format(str(e)))
+        print(event)
 
-    def onClientConnected(self, sender, e):
+    def on_client_connected(self, sender, event):
         """Media component sends notification,
         when client connects to the server component.
         sender : The source of the event.
-        e : Event arguments.
+        event : Event arguments.
         """
-        print("Client connected. " + str(e))
+        print(event)
 
-    def onClientDisconnected(self, sender, e):
+    def on_client_disconnected(self, sender, event):
         """Media component sends notification,
         when client closes the connection to the server component.
         sender : The source of the event.
-        e : Event arguments.
+        event : Event arguments.
         """
-        print("Client disconnected. " + str(e))
+        print(event)
 
 
 if __name__ == "__main__":
-    #Localize GXNet
-    GXNet.localize(locale.getdefaultlocale())   
-    sampleclient()
+    # Localize GXNet
+    GXNet.localize(locale.getlocale()[0])
+    SampleClient()

@@ -12,129 +12,79 @@ We are updating documentation on Gurux web page.
 
 If you have problems you can ask your questions in Gurux [Forum](http://www.gurux.org/forum).
 
-You can get source codes from http://www.github.com/gurux or intall package: 
+## Request and reply
 
-```python
-pip install gurux-common
-pip install gurux-net
-```
+Use Python 3.8 or later and the matching gurux-common development package.
+The following example expects an endpoint that replies with a newline.
 
-Simple example
-=========================== 
-Before use you must set following settings:
-* HostName
-* Port
-* Protocol
+    from gurux_common import ReceiveParameters
+    from gurux_net import GXNet
 
-It is also good to add listener to listen following events.
-* onError
-* onReceived
-* onMediaStateChange
+    media = GXNet(name="localhost", port_no=4061)
+    args = ReceiveParameters()
+    args.wait_time = 2000
+    args.eop = b"\n"
+    with media, media.begin_synchronous():
+        media.send(b"hello\n")
+        if media.receive(args):
+            print(args.reply)
 
-and if in server mode following events might be important.
-* onClientConnected
-* onClientDisconnected                
+For asyncio, reserve the entire exchange before sending.
 
-```python
+    async def exchange(media, payload):
+        args = ReceiveParameters()
+        args.wait_time = 2000
+        args.eop = b"\n"
+        async with media.as_async() as transport:
+            async with transport.begin_synchronous():
+                await transport.send(payload)
+                if await transport.receive(args):
+                    return args.reply
 
-import time
-from gurux_common import ReceiveParameters
-from gurux_common import IGXMediaListener
-from gurux_common.enums.TraceLevel import TraceLevel
-from gurux_net import GXNet
-from gurux_net.enums import NetworkType
-# ---------------------------------------------------------------------------
-# This example sends data to the server and waits reply.
-# ---------------------------------------------------------------------------
-#pylint: disable=no-self-argument
-class sampleclient(IGXMediaListener):
+Receive cancellation releases the waiter immediately. Blocking open, send and
+close run on worker threads and cancellation waits for the current I/O call.
+Configure the endpoint before opening. Use settings for XML fragments or
+json_settings for JSON. Listener callbacks run on transport threads.
 
-    def __init__(self):
-        #Define End Of Packet char.
-        eop = '\r'
-        #Make connection using TCP/IP to localhost.
-        media = GXNet(NetworkType.TCP, "localhost", 0)
-        #Start to listen events from the media.
-        media.addListener(self)
+For a TCP server, set server to True and use get_active_clients(),
+attach(address) and disconnect_client(address). Port zero selects an
+ephemeral listener port. UDP servers can reply with send(data, event).
+Each synchronous or async UDP receive reads at most one datagram. If it
+ends before the requested count or terminator, receive returns False and
+appends the available bytes to reply. Clear reply before reading another
+datagram. Use on_received for sender information.
 
-        #Update port to demonstrate onPropertyChanged event.
-        media.port = 1000
-        #Show all traces. In default traces are not sent.
-        media.trace = TraceLevel.VERBOSE
-        #Set EOP for the media.
-        media.eop = eop
-        try:
-            #Open the connection.
-            media.open()
-            r = ReceiveParameters()
-            r.eop = eop
-            r.count = 5
-            #Wait reply for 2 seconds.
-            r.waitTime = 2000
-            ############################
-            #Send data synchronously.
-            with media.getSynchronous():
-                media.send("Hello world!")
-                #Send EOP
-                media.send('\r')
-                ret = media.receive(r)
-                if ret:
-                    print(str(r.reply.decode("ascii")))
-                else:
-                    raise Exception("Failed to receive reply from the server.")
-            ############################
-            #Send async data.
-            media.send("Server !\r")
-            #Wait 1 second to receive reply from the server.
-            time.sleep(1)
-        except Exception as ex:
-            print(ex)
-        media.close()
-        media.removeListener(self)
+## Migration
 
-    def onError(self, sender, ex):
-        """
-        Represents the method that will handle the error event of a Gurux
-        component.
+Legacy entry points delegate to the new API and emit DeprecationWarning.
 
-        sender :  The source of the event.
-        ex : An Exception object that contains the event data.
-        """
-        print("Error has occured. " + str(ex))
-
-    def onReceived(self, sender, e):
-        """Media component sends received data through this method.
-
-        sender : The source of the event.
-        e : Event arguments.
-        """
-        print("New data is received. " + str(e))
-
-    def onMediaStateChange(self, sender, e):
-        """Media component sends notification, when its state changes.
-        sender : The source of the event.
-        e : Event arguments.
-        """
-        print("Media state changed. " + str(e))
-
-    def onTrace(self, sender, e):
-        """Called when the Media is sending or receiving data.
-
-        sender : The source of the event.
-        e : Event arguments.
-        """
-        print("trace:" + str(e))
-
-    def onPropertyChanged(self, sender, e):
-        """
-        Event is raised when a property is changed on a component.
-
-        sender : The source of the event.
-        e : Event arguments.
-        """
-        print("Property {!r} has hanged.".format(str(e)))
-
-if __name__ == '__main__':
-    sampleclient()
-
-```
+| Previous name | Recommended name |
+| --- | --- |
+| addListener | add_listener |
+| removeListener | remove_listener |
+| getName | get_name |
+| isOpen | is_open |
+| getMediaType | get_media_type |
+| getSettings | get_settings |
+| setSettings | set_settings |
+| getSynchronous | get_synchronous |
+| getIsSynchronous | get_is_synchronous |
+| resetSynchronousBuffer | reset_synchronous_buffer |
+| getBytesSent | get_bytes_sent |
+| getBytesReceived | get_bytes_received |
+| resetByteCounters | reset_byte_counters |
+| onError | on_error |
+| onReceived | on_received |
+| onMediaStateChange | on_media_state_change |
+| onTrace | on_trace |
+| onPropertyChanged | on_property_changed |
+| waitTime | wait_time |
+| GXNet.py, gx_net.py | net.py |
+| IGXServerListener.py, igx_server_listener.py | server_listener.py |
+| NetworkType.py | network_type.py |
+| networkType | network_type |
+| portNo | port_no |
+| hostName | host_name |
+| useIPv6 | use_ipv6 |
+| onClientConnected | on_client_connected |
+| onClientDisconnected | on_client_disconnected |

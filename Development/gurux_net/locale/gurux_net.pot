@@ -1,0 +1,57 @@
+# gurux_net translation template.
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+#: gurux_net/gx_net.py:360
+msgid "A destination address is required."
+msgstr ""
+
+#: gurux_net/gx_net.py:204
+msgid "An attached client cannot reconnect."
+msgstr ""
+
+#: gurux_net/gx_net.py:380
+msgid "Attach a TCP client before receiving."
+msgstr ""
+
+#: gurux_net/gx_net.py:345 gurux_net/gx_net.py:364
+msgid "Client is not connected."
+msgstr ""
+
+#: gurux_net/gx_net.py:450
+msgid "Close the media before changing settings."
+msgstr ""
+
+#: example.py:84
+msgid "Failed to receive reply from the server."
+msgstr ""
+
+#: gurux_net/gx_net.py:165
+msgid "Invalid TCP keepalive settings."
+msgstr ""
+
+#: gurux_net/gx_net.py:356
+msgid "Invalid connection."
+msgstr ""
+
+#: gurux_net/gx_net.py:140
+msgid "Invalid host name."
+msgstr ""
+
+#: gurux_net/gx_net.py:155
+msgid "Invalid network limits."
+msgstr ""
+
+#: gurux_net/gx_net.py:145
+msgid "Invalid network protocol."
+msgstr ""
+
+#: gurux_net/gx_net.py:137
+msgid "Invalid port."
+msgstr ""
+
+#: gurux_net/gx_net.py:180
+msgid "Server"
+msgstr ""

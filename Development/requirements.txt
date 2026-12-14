@@ -1,1 +1,1 @@
-gurux-common==1.0.12
+gurux-common>=2.0.1

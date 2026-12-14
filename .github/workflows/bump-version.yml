@@ -1,0 +1,97 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
+#
+# Copyright (c) Gurux Ltd.
+#
+# This file is part of Gurux Device Framework.
+#
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
+#
+# This software is available under either of the following licenses:
+#
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
+#
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
+#
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
+#
+# Commercial licensing: https://www.gurux.fi/
+#
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+
+name: Publish master pushes to PyPI
+
+on:
+  push:
+    branches: [master]
+    paths-ignore:
+      - 'Development/tests/**'
+      - '.github/scripts/test_*.py'
+
+permissions: {}
+
+concurrency:
+  group: pypi-release
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  prepare:
+    if: github.event.deleted == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    outputs:
+      upload: ${{ steps.release.outputs.upload }}
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - name: Check out the exact pushed commit and release tags
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.after }}
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install packaging tools
+        run: python -m pip install build twine
+      - name: Build and atomically record the release
+        id: release
+        env:
+          PROJECT: gurux-net
+        run: python .github/scripts/prepare_release.py
+      - name: Transfer validated distributions
+        if: steps.release.outputs.upload == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pypi-${{ steps.release.outputs.version }}
+          path: ${{ runner.temp }}/pypi-dist/
+          if-no-files-found: error
+          overwrite: true
+
+  publish:
+    needs: prepare
+    if: needs.prepare.outputs.upload == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: pypi
+      url: https://pypi.org/project/gurux-net/${{ needs.prepare.outputs.version }}/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pypi-${{ needs.prepare.outputs.version }}
+          path: dist/
+      - name: Publish using PyPI Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          skip-existing: true
