@@ -36,7 +36,7 @@ long_description = (this_directory / "README.md").read_text(encoding="utf-8")
 
 setup(
     name="gurux_net",
-    version="2.0.1",
+    version="2.0.2",
     author="Gurux Ltd",
     author_email="gurux@gurux.fi",
     description="Gurux network media is used to commmunication with TCP/IP or UDP connections.",
